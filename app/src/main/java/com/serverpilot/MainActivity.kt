@@ -175,14 +175,13 @@ class SshService {
     fun list(path: String): List<RemoteEntry> {
         val client = sftp ?: error("SFTP unavailable")
         return client.ls(path).filter { it.name != "." && it.name != ".." }.map {
-            RemoteEntry(it.name, it.attributes.isDirectory, it.attributes.size)
+            RemoteEntry(it.name, it.isDirectory, it.attributes.size)
         }.sortedWith(compareByDescending<RemoteEntry> { it.directory }.thenBy { it.name.lowercase() })
     }
 
     fun delete(path: String) {
         val c = sftp ?: error("SFTP unavailable")
-        val attrs = c.statExistence(path)
-        if (attrs?.isDirectory == true) c.rmdir(path) else c.rm(path)
+        runCatching { c.rmdir(path) }.getOrElse { c.rm(path) }
     }
 
     fun close() {
@@ -192,6 +191,7 @@ class SshService {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ServerPilotApp(vm: ServerViewModel = viewModel()) {
     var dark by remember { mutableStateOf(true) }
@@ -308,7 +308,7 @@ fun DashboardPage(vm: ServerViewModel) {
 fun TerminalPage(vm: ServerViewModel) {
     Spacer(Modifier.height(8.dp))
     Text("SSH command console", style = MaterialTheme.typography.titleMedium)
-    Card(Modifier.weight(1f).fillMaxWidth().padding(top = 10.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF090D10))) {
+    Card(Modifier.height(420.dp).fillMaxWidth().padding(top = 10.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF090D10))) {
         Text(vm.output, Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), color = Color(0xFFB7F7D4), fontFamily = FontFamily.Monospace, fontSize = 12.sp)
     }
     Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
